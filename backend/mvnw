@@ -1,0 +1,41 @@
+#!/bin/sh
+set -e
+
+PROJECT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+WRAPPER_PROPERTIES="$PROJECT_DIR/.mvn/wrapper/maven-wrapper.properties"
+
+if [ ! -f "$WRAPPER_PROPERTIES" ]; then
+  echo "Maven Wrapper properties not found: $WRAPPER_PROPERTIES" >&2
+  exit 1
+fi
+
+DISTRIBUTION_URL="$(grep '^distributionUrl=' "$WRAPPER_PROPERTIES" | cut -d= -f2-)"
+
+if [ -z "$DISTRIBUTION_URL" ]; then
+  echo "distributionUrl not found in $WRAPPER_PROPERTIES" >&2
+  exit 1
+fi
+
+MAVEN_USER_HOME="${MAVEN_USER_HOME:-$HOME/.m2}"
+MAVEN_VERSION="3.9.11"
+MAVEN_HOME="$MAVEN_USER_HOME/wrapper/dists/apache-maven-$MAVEN_VERSION"
+MAVEN_CMD="$MAVEN_HOME/bin/mvn"
+
+if [ ! -x "$MAVEN_CMD" ]; then
+  echo "Downloading Apache Maven $MAVEN_VERSION..."
+  mkdir -p "$MAVEN_USER_HOME/wrapper/dists"
+  ZIP_FILE="${TMPDIR:-/tmp}/apache-maven-$MAVEN_VERSION-bin.zip"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL "$DISTRIBUTION_URL" -o "$ZIP_FILE"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q "$DISTRIBUTION_URL" -O "$ZIP_FILE"
+  else
+    echo "curl or wget is required to download Maven." >&2
+    exit 1
+  fi
+  unzip -q -o "$ZIP_FILE" -d "$MAVEN_USER_HOME/wrapper/dists"
+  chmod +x "$MAVEN_CMD"
+fi
+
+cd "$PROJECT_DIR"
+exec "$MAVEN_CMD" "$@"

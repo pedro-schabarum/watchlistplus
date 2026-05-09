@@ -1,0 +1,3 @@
+app:
+  tmdb:
+    api-key: ${TMDB_API_KEY:sua_chave_aqui}
